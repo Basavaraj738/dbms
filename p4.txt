@@ -1,0 +1,78 @@
+CREATE DATABASE car_company;
+
+USE car_company;
+
+CREATE TABLE owner
+(
+    ssn INT PRIMARY KEY,
+    name VARCHAR(30) NOT NULL,
+    address VARCHAR(50)
+);
+
+
+CREATE TABLE car
+(
+    reg_no INT PRIMARY KEY,
+    model VARCHAR(30) NOT NULL,
+    color VARCHAR(20),
+    purchase_date DATE NOT NULL,
+    ssn INT NOT NULL,
+    FOREIGN KEY(ssn) REFERENCES owner(ssn)
+);
+
+INSERT INTO owner VALUES
+(101, 'Ravi', 'Tumakuru'),
+(102, 'Rahul', 'Bengaluru'),
+(103, 'Priya', 'Mysuru'),
+(104, 'Kiran', 'Hassan');
+
+INSERT INTO car VALUES
+(10, 'Swift', 'green', '2011-11-11', 101),
+(11, 'BMW', 'black', '2022-05-10', 101),
+(12, 'Audi', 'white', '2022-06-15', 101),
+(13, 'Honda', 'green', '2011-11-11', 102),
+(14, 'xyz', 'red', '2023-07-20', 103);
+
+
+
+SELECT o.ssn, o.name, COUNT(*) AS total_cars
+FROM owner o
+JOIN car c ON o.ssn = c.ssn
+GROUP BY o.ssn, o.name
+ORDER BY total_cars DESC
+LIMIT 1;
+
+
+SELECT o.*, c.*
+FROM owner o
+JOIN car c ON o.ssn = c.ssn
+WHERE c.purchase_date = '2011-11-11';
+
+
+DELIMITER //
+
+CREATE TRIGGER check_purchase_date
+BEFORE INSERT ON car
+FOR EACH ROW
+BEGIN
+    IF NEW.purchase_date >= CURDATE() THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+        'Purchase date must be less than current date';
+    END IF;
+END //
+
+DELIMITER ;
+
+
+DELIMITER //
+
+CREATE PROCEDURE get_cars(IN yr INT)
+BEGIN
+    SELECT o.*, c.*
+    FROM owner o
+    JOIN car c ON o.ssn = c.ssn
+    WHERE YEAR(c.purchase_date) = yr;
+END //
+
+DELIMITER ;

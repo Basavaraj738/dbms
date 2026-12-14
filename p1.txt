@@ -1,0 +1,189 @@
+CREATE DATABASE movie_db;
+
+USE movie_db;
+
+
+CREATE TABLE movie_studio
+(
+    studio_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    branch VARCHAR(50) NOT NULL
+);
+
+
+CREATE TABLE studio_location
+(
+    studio_id INT,
+    location VARCHAR(50),
+
+    PRIMARY KEY(studio_id, location),
+
+    FOREIGN KEY(studio_id)
+        REFERENCES movie_studio(studio_id)
+        ON DELETE CASCADE
+);
+
+
+
+CREATE TABLE crew
+(
+    studio_id INT,
+    crew_number INT,
+    sector VARCHAR(50) NOT NULL,
+    strength INT NOT NULL,
+
+    PRIMARY KEY(studio_id, crew_number),
+
+    FOREIGN KEY(studio_id)
+        REFERENCES movie_studio(studio_id)
+        ON DELETE CASCADE,
+
+    CHECK(strength > 0)
+);
+
+
+INSERT INTO movie_studio VALUES
+(1, 'Hombale Films', 'Bangalore'),
+(2, 'Yash Raj Films', 'Mumbai'),
+(3, 'AVM Studios', 'Chennai'),
+(4, 'Ramoji Films', 'Hyderabad');
+
+
+INSERT INTO studio_location VALUES
+(1, 'Bangalore'),
+(1, 'Mysore'),
+(2, 'Mumbai'),
+(2, 'Delhi'),
+(3, 'Chennai'),
+(4, 'Hyderabad');
+
+
+INSERT INTO crew VALUES
+(1, 10, 'Camera', 20),
+(1, 11, 'Editing', 15),
+(2, 10, 'Direction', 50),
+(2, 12, 'Lighting', 25),
+(3, 10, 'Sound', 10),
+(3, 13, 'Production', 30);
+
+
+
+
+3)
+SELECT *
+FROM movie_studio
+WHERE studio_id NOT IN
+(
+    SELECT studio_id
+    FROM crew
+);
+
+
+4)
+SELECT DISTINCT m.*
+FROM movie_studio m, crew c
+WHERE m.studio_id = c.studio_id
+AND c.strength =
+(
+    SELECT MAX(strength)
+    FROM crew
+);
+
+
+5)
+DELIMITER $$
+
+CREATE TRIGGER check_crew_limit
+BEFORE INSERT ON crew
+FOR EACH ROW
+BEGIN
+    DECLARE crew_count INT;
+
+    SELECT COUNT(*) INTO crew_count
+    FROM crew
+    WHERE studio_id = NEW.studio_id;
+
+    IF crew_count >= 5 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+        'Maximum 5 crews allowed per studio';
+    END IF;
+END $$
+
+DELIMITER ;
+
+6)procedure
+DELIMITER $$
+
+CREATE PROCEDURE get_crews(IN sid INT)
+BEGIN
+    SELECT *
+    FROM crew
+    WHERE studio_id = sid;
+END $$
+
+DELIMITER ;
+
+
+CALL get_crews(2);
+
+
+
+
+use movie_db
+
+db.createCollection("crew")
+db.crew.createIndex(
+    {studio_id: 1, crew_number: 1},
+    {unique: true}
+)
+
+
+db.crew.insertOne(
+    {
+        studio_id: 1,
+        crew_number: 10,
+        sector: "Camera",
+        strength: 20
+    }
+)
+
+
+db.crew.insertMany(
+    [
+        {
+            studio_id: 1,
+            crew_number: 11,
+            sector: "Editing",
+            strength: 15
+        },
+        {
+            studio_id: 2,
+            crew_number: 10,
+            sector: "Direction",
+            strength: 50
+        },
+        {
+            studio_id: 3,
+            crew_number: 13,
+            sector: "Sound",
+            strength: 10
+        }
+    ]
+)
+
+db.crew.find()
+
+db.crew.updateOne(
+    {studio_id: 1, crew_number: 10},
+    {$set: {crew_number: 20}}
+)
+
+
+db.crew.deleteMany(
+    {strength: 10}
+)
+
+db.crew.find(
+    {strength: {$gte: 20}}
+)

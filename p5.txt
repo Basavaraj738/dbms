@@ -1,0 +1,88 @@
+CREATE DATABASE petshop;
+
+USE petshop;
+
+CREATE TABLE owner
+(
+    ssn INT PRIMARY KEY,
+    name VARCHAR(30) NOT NULL,
+    address VARCHAR(50)
+);
+
+
+CREATE TABLE dog
+(
+    ssn INT,
+    dname VARCHAR(30),
+    sex VARCHAR(10),
+    DOP DATE NOT NULL,
+    PRIMARY KEY(ssn, dname),
+    FOREIGN KEY(ssn) REFERENCES owner(ssn),
+    CHECK(sex IN ('male', 'female'))
+);
+
+INSERT INTO owner VALUES
+(101, 'Abhiman', 'Tumakuru'),
+(102, 'Ravi', 'Bengaluru'),
+(103, 'Priya', 'Mysuru'),
+(104, 'Rahul', 'Hassan');
+
+INSERT INTO dog VALUES
+(101, 'Tommy', 'male', '2024-01-10'),
+(101, 'Lucy', 'female', '2024-02-15'),
+(101, 'Rocky', 'male', '2024-03-20'),
+(102, 'xyz', 'female', '2024-01-10'),
+(103, 'Tommy', 'male', '2024-05-12');
+
+SELECT d.*
+FROM dog d, owner o
+WHERE d.ssn = o.ssn
+AND o.name = 'Abhiman';
+
+SELECT * FROM dog
+WHERE ssn IN
+(
+    SELECT ssn FROM owner
+    WHERE name = 'Abhiman'
+);
+
+
+SELECT * FROM owner
+WHERE ssn NOT IN
+(
+    SELECT ssn FROM dog
+);
+
+
+DELIMITER //
+
+CREATE TRIGGER check_dogs
+BEFORE INSERT ON dog
+FOR EACH ROW
+BEGIN
+    DECLARE cnt INT;
+
+    SELECT COUNT(*) INTO cnt
+    FROM dog
+    WHERE ssn = NEW.ssn;
+
+    IF cnt >= 3 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Maximum three dogs allowed';
+    END IF;
+END //
+
+DELIMITER ;
+
+
+DELIMITER //
+
+CREATE PROCEDURE get_details(IN pdate DATE)
+BEGIN
+    SELECT o.*, d.*
+    FROM owner o, dog d
+    WHERE o.ssn = d.ssn
+    AND d.DOP = pdate;
+END //
+
+DELIMITER ;

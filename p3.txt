@@ -1,0 +1,117 @@
+CREATE DATABASE cartoon_db;
+
+USE cartoon_db;
+
+CREATE TABLE studio
+(
+    studio_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    branch VARCHAR(50),
+    location VARCHAR(50)
+);
+
+CREATE TABLE cartoon_serial
+(
+    sensor_no INT PRIMARY KEY,
+    title VARCHAR(50) NOT NULL,
+    year INT NOT NULL,
+    studio_id INT NOT NULL,
+
+    FOREIGN KEY(studio_id)
+        REFERENCES studio(studio_id),
+
+    CHECK(year > 0)
+);
+
+
+CREATE TABLE actor
+(
+    actor_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    address VARCHAR(100)
+);
+
+
+CREATE TABLE voices
+(
+    actor_id INT,
+    sensor_no INT,
+
+    PRIMARY KEY(actor_id, sensor_no),
+
+    FOREIGN KEY(actor_id)
+        REFERENCES actor(actor_id),
+
+    FOREIGN KEY(sensor_no)
+        REFERENCES cartoon_serial(sensor_no)
+        ON DELETE CASCADE
+);
+
+INSERT INTO studio VALUES
+(1, 'Studio1', 'Branch1', 'Bangalore'),
+(2, 'Studio2', 'Branch2', 'Mumbai'),
+(3, 'Studio3', 'Branch3', 'Chennai');
+
+INSERT INTO cartoon_serial VALUES
+(10, 'xyz', 2024, 1),
+(20, 'Doraemon', 2022, 2),
+(30, 'Shinchan', 2022, 1),
+(110, 'Ben10', 2023, 3),
+(120, 'NewCartoon', YEAR(CURDATE()), 2);
+
+INSERT INTO actor VALUES
+(1, 'abc', 'Bangalore'),
+(2, 'Ravi', 'Mumbai'),
+(3, 'Rahul', 'Chennai'),
+(4, 'Kiran', 'Mysore');
+
+INSERT INTO voices VALUES
+(1, 10),
+(2, 10),
+(3, 10),
+(1, 20),
+(1, 30),
+(4, 110);
+
+
+
+SELECT COUNT(DISTINCT v.actor_id) AS total_actors
+FROM voices v, cartoon_serial c
+WHERE v.sensor_no = c.sensor_no
+AND c.title = 'xyz';
+
+
+SELECT DISTINCT s.name, s.location, c.title
+FROM studio s, cartoon_serial c, voices v, actor a
+WHERE s.studio_id = c.studio_id
+AND c.sensor_no = v.sensor_no
+AND v.actor_id = a.actor_id
+AND a.name = 'abc';
+
+
+DELIMITER $$
+
+CREATE PROCEDURE get_cartoons(IN yr INT)
+BEGIN
+    SELECT *
+    FROM cartoon_serial
+    WHERE year = yr;
+END $$
+
+DELIMITER ;
+
+
+DELIMITER $$
+
+CREATE TRIGGER prevent_cartoon_delete
+BEFORE DELETE ON cartoon_serial
+FOR EACH ROW
+BEGIN
+    IF OLD.year = YEAR(CURDATE()) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+        'Current year cartoons cannot be deleted';
+    END IF;
+END $$
+
+DELIMITER ;

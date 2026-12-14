@@ -1,0 +1,193 @@
+CREATE DATABASE production_db;
+
+USE production_db;
+
+CREATE TABLE studio
+(
+    studio_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    branch VARCHAR(50),
+    location VARCHAR(50)
+);
+
+
+
+CREATE TABLE movie
+(
+    sensor_no INT PRIMARY KEY,
+    title VARCHAR(50) NOT NULL,
+    year INT NOT NULL,
+    CHECK(year > 0)
+);
+
+
+CREATE TABLE actor
+(
+    actor_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    address VARCHAR(100)
+);
+
+
+
+CREATE TABLE owns
+(
+    studio_id INT,
+    sensor_no INT,
+
+    PRIMARY KEY(studio_id, sensor_no),
+
+    FOREIGN KEY(studio_id)
+        REFERENCES studio(studio_id),
+
+    FOREIGN KEY(sensor_no)
+        REFERENCES movie(sensor_no)
+);
+
+
+
+
+CREATE TABLE acts_in
+(
+    actor_id INT,
+    sensor_no INT,
+
+    PRIMARY KEY(actor_id, sensor_no),
+
+    FOREIGN KEY(actor_id)
+        REFERENCES actor(actor_id),
+
+    FOREIGN KEY(sensor_no)
+        REFERENCES movie(sensor_no)
+);
+
+INSERT INTO studio VALUES
+(1, 'std1', 'Bangalore', 'xyz'),
+(2, 'std2', 'Mumbai', 'Mumbai'),
+(3, 'std3', 'Chennai', 'Chennai');
+
+
+INSERT INTO movie VALUES
+(101, 'xyz', 2024),
+(102, 'KGF', 2022),
+(103, 'Kantara', 2022),
+(104, 'Movie4', YEAR(CURDATE()));
+
+
+INSERT INTO actor VALUES
+(1, 'Yash', 'Bangalore'),
+(2, 'Rishab', 'Mangalore'),
+(3, 'Sudeep', 'Shimoga'),
+(4, 'Puneeth', 'Bangalore');
+
+INSERT INTO owns VALUES
+(1, 101),
+(2, 101),
+(1, 102),
+(3, 103),
+(2, 104);
+
+
+INSERT INTO acts_in VALUES
+(1, 101),
+(3, 101),
+(1, 102),
+(2, 103),
+(4, 103);
+
+
+SELECT DISTINCT s.*
+FROM studio s, owns o, movie m
+WHERE s.studio_id = o.studio_id
+AND o.sensor_no = m.sensor_no
+AND m.title = 'xyz';
+
+
+SELECT DISTINCT a.*
+FROM actor a, acts_in ai, movie m
+WHERE a.actor_id = ai.actor_id
+AND ai.sensor_no = m.sensor_no
+AND m.title = 'xyz';
+
+
+DELIMITER $$
+
+CREATE PROCEDURE get_movies(IN yr INT)
+BEGIN
+    SELECT *
+    FROM movie
+    WHERE year = yr;
+END $$
+
+DELIMITER ;
+
+
+
+
+
+DELIMITER $$
+
+CREATE TRIGGER prevent_movie_delete
+BEFORE DELETE ON movie
+FOR EACH ROW
+BEGIN
+    IF OLD.year = YEAR(CURDATE()) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+        'Current year movies cannot be deleted';
+    END IF;
+END $$
+
+DELIMITER ;
+
+
+use production_db
+db.createCollection("studio")
+
+db.studio.insertOne(
+    {
+        studio_id: 1,
+        name: "std1",
+        branch: "Bangalore",
+        location: "xyz"
+    }
+)
+
+db.studio.insertMany(
+    [
+        {
+            studio_id: 2,
+            name: "std3",
+            branch: "Mumbai",
+            location: "Mumbai"
+        },
+        {
+            studio_id: 3,
+            name: "std4",
+            branch: "Chennai",
+            location: "xyz"
+        },
+        {
+            studio_id: 4,
+            name: "std5",
+            branch: "Delhi",
+            location: "Delhi"
+        }
+    ]
+)
+
+db.studio.find()
+
+db.studio.updateOne(
+    {name: "std1"},
+    {$set: {name: "std2"}}
+)
+
+
+db.studio.deleteMany(
+    {location: "xyz"}
+)
+
+db.studio.find(
+    {location: "xyz"}
+)
